@@ -98,8 +98,9 @@
         <jreleaser.dryrun>false</jreleaser.dryrun>
         <!-- Push changes by default when using the maven-release-plugin:prepare -->
         <pushChanges>true</pushChanges>
-        <!-- Use the local directory when using release:perform -->
-        <localCheckout>true</localCheckout>
+        <!-- JReleaser needs the GitHub origin and earlier tags for its changelog. -->
+        <localCheckout>false</localCheckout>
+        <scmShallowClone>false</scmShallowClone>
         <!-- Maven Central properties -->
         <central.sonatype.url>https://central.sonatype.com</central.sonatype.url>
         <central.serverId>central</central.serverId>
