@@ -2,12 +2,12 @@
 
 ## Project Overview
 
-This is a WildFly Galleon Feature Pack that integrates Apache MyFaces 4.x as an alternative Jakarta Faces implementation for WildFly. When provisioned, it configures MyFaces as the default JSF implementation, replacing the standard Mojarra implementation.
+This is a WildFly Galleon Feature-Pack that integrates Apache MyFaces 4.1 as an alternative Jakarta Faces implementation for WildFly. When provisioned, it configures MyFaces as the default JSF implementation, replacing the standard Mojarra implementation.
 
 **Key Technologies:**
-- Java 11
-- Maven 3.3.9+ (project uses Maven wrapper `./mvnw`)
-- WildFly 40.x / WildFly Core 32.x
+- JDK 25+ to build, with Java 17 bytecode
+- Maven 3.6.2+ (project uses Maven wrapper `./mvnw`)
+- WildFly 42.x / WildFly Core 34.x
 - Galleon (WildFly's provisioning system)
 - Apache MyFaces 4.1.x
 
@@ -30,10 +30,10 @@ Defines the Galleon packaging artifacts:
 - **License metadata**: Tracks dependency licenses for compliance
 
 ### myfaces-feature-pack
-The main feature pack assembly that combines galleon-content with WildFly's EE Galleon Pack. Uses `wildfly-galleon-maven-plugin` to build the final feature pack ZIP.
+The main feature-pack assembly that combines galleon-content with WildFly's EE Galleon Pack. Uses `wildfly-galleon-maven-plugin` to build the final feature-pack ZIP.
 
 ### testsuite
-Integration tests that provision WildFly with the MyFaces feature pack and validate functionality.
+Integration tests that provision WildFly with the MyFaces feature-pack and validate functionality.
 
 **Test execution modes:**
 - Standard WildFly server installation
@@ -54,13 +54,13 @@ mvn clean install -DskipTests
 # Run specific test
 mvn test -Dtest=SubsystemSanityTestCase -pl testsuite/subsystem
 
-# Build only feature pack (skip testsuite)
+# Build only feature-pack (skip testsuite)
 mvn clean install -DskipTests -pl \!testsuite
 ```
 
 ## Galleon Layer Architecture
 
-The feature pack defines a single layer: `myfaces`
+The feature-pack defines a single layer: `myfaces`
 
 **Layer Dependencies:**
 - `cdi` (from WildFly)
@@ -76,41 +76,42 @@ Sets `default-jsf-impl-slot=myfaces` on the JSF subsystem, switching from Mojarr
 
 ## Release Process
 
-Uses `release.sh` script which wraps `mvn release:prepare release:perform`:
+Run the Maven Release Plugin from the repository root. The release profile in
+`myfaces-feature-pack/pom.xml` runs JReleaser after the feature-pack ZIP is built.
 
 ```bash
 # Standard release
-./release.sh --release X.Y.Z.Final --development X.Y.Z+1-SNAPSHOT
+./mvnw release:clean release:prepare release:perform \
+    -DreleaseVersion=3.0.1.Final -DdevelopmentVersion=3.0.2-SNAPSHOT
 
-# Dry run
-./release.sh --release X.Y.Z.Final --development X.Y.Z+1-SNAPSHOT --dry-run
-
-# Prerelease (marks GitHub release accordingly)
-./release.sh --release X.Y.Z.Beta1 --development X.Y.Z-SNAPSHOT --prerelease
-
-# Force non-standard version patterns (e.g., SNAPSHOT release version)
-./release.sh --release X.Y.Z-SNAPSHOT --development X.Y.Z+1-SNAPSHOT --force
+# Rehearse the POM and SCM changes without committing, tagging, pushing, or deploying
+./mvnw release:clean release:prepare release:perform \
+    -DreleaseVersion=3.0.1.Final -DdevelopmentVersion=3.0.2-SNAPSHOT \
+    -DdryRun=true -DpushChanges=false
 ```
 
-**All flags:**
-| Flag | Description |
-|------|-------------|
-| `-r`, `--release` | Release version (required). Also used for the tag. |
-| `-d`, `--development` | Next development version (required). |
-| `--dry-run` | Nothing is updated or pushed. |
-| `-f`, `--force` | Allows SNAPSHOT in release version / non-SNAPSHOT in dev version. |
-| `-p`, `--prerelease` | Marks the GitHub release as a prerelease. |
-| `--notes-start-tag` | Starting tag for generating GitHub release notes. |
-| `-v`, `--verbose` | Verbose output. |
-| Any other args | Passed through to Maven. |
+Omit the version arguments to enter them interactively. The Git tag is derived
+from the release version.
 
-**Release workflow:**
-1. Validates release/dev versions (rejects SNAPSHOT release versions and non-SNAPSHOT dev versions unless `--force`)
-2. Resolves `central.serverId` from Maven config and verifies a matching `<server>` entry exists in `settings.xml`
-3. Cleans up the local Maven repo at `/tmp/m2/repository/<project>/` — removes directories older than 5 days (configurable via `DAYS` env var) and any SNAPSHOT directories
-4. Runs `./mvnw clean release:clean release:prepare release:perform` with profiles `release,central-release,cloud-tests` and a project-specific local repo
+1. `release:prepare` runs `clean install`, commits the release POMs, creates a
+   signed tag, and advances the POMs to the next snapshot. It pushes those
+   changes by default.
+2. `release:perform` checks out the tag and deploys with the `release` and
+   `central-release` profiles. JBoss Parent signs and publishes Maven artifacts
+   to Maven Central. JReleaser creates the GitHub release with a generated
+   changelog and attaches the signed feature-pack ZIPs.
 
-**Tag format:** `${RELEASE_VERSION}` (e.g., `3.0.0.Final`).
+JReleaser marks releases with `Alpha`, `Beta`, `CR`, `RC`, `Milestone`, or
+`Preview` qualifiers as prereleases. During a deploy, set
+`-Djreleaser.dryrun=true` on the Maven Release Plugin to skip JReleaser's remote
+operations. Use the Maven dry-run command above to skip deployment entirely.
+
+| Requirement | Configuration |
+|-------------|---------------|
+| Maven Central credentials | `settings.xml` server with ID `central` |
+| Git tag and Maven artifact signing | Local GPG signing key |
+| GitHub release token | `JRELEASER_GITHUB_TOKEN` |
+| JReleaser ZIP signing | `JRELEASER_GPG_PASSPHRASE`, `JRELEASER_GPG_PUBLIC_KEY`, `JRELEASER_GPG_SECRET_KEY` |
 
 ## Version Updates
 
@@ -123,7 +124,7 @@ Module versions in `galleon-content/src/main/resources/modules/` use Maven filte
 
 ## Testing Strategy
 
-Tests provision a full WildFly server with the MyFaces feature pack, then validate:
+Tests provision a full WildFly server with the MyFaces feature-pack, then validate:
 - Subsystem configuration is correct
 - MyFaces modules are properly installed
 - Layer provisioning works correctly
@@ -132,8 +133,7 @@ The test harness uses `wildfly-core-test-runner` to manage server lifecycle.
 
 ## Branch Strategy
 
-- **master**: Main development branch
-- **3.0.x**: Current stable branch for 3.0.x releases
-- **2.0.x**: Maintenance branch (if needed)
+- **master**: Main development branch for 3.x releases (Jakarta EE 11 and Faces 4.1)
+- **2.0.x**: Maintenance branch for 2.x releases (Jakarta EE 10 and Faces 4.0)
 
 Tags follow the format: `X.Y.Z.Final` (e.g., `3.0.0.Final`).
