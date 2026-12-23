@@ -24,8 +24,8 @@
     </parent>
 
     <artifactId>wildfly-myfaces-feature-pack</artifactId>
-    <name>MyFaces 4.1 Support for WildFly - Feature Pack</name>
-    <description>MyFaces 4.1 Support for WildFly - Feature Pack</description>
+    <name>MyFaces 4.1 Support for WildFly - Feature-Pack</name>
+    <description>MyFaces 4.1 Support for WildFly - Feature-Pack</description>
 
     <packaging>pom</packaging>
 
@@ -138,11 +138,77 @@
                         <phase>compile</phase>
                         <configuration>
                             <resources-dir>${basedir}/target/resources</resources-dir>
-                            <release-name>WildFly MyFaces Feature Pack</release-name>
+                            <release-name>WildFly MyFaces Feature-Pack</release-name>
                         </configuration>
                     </execution>
                 </executions>
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.jreleaser</groupId>
+                        <artifactId>jreleaser-maven-plugin</artifactId>
+                        <version>${version.org.jreleaser}</version>
+                        <configuration>
+                            <jreleaser>
+                                <project>
+                                    <copyright>WildFly Community</copyright>
+                                </project>
+                                <signing>
+                                    <!-- Sign only on releases (skips SNAPSHOT versions). -->
+                                    <active>RELEASE</active>
+                                    <pgp>
+                                        <armored>true</armored>
+                                    </pgp>
+                                </signing>
+                                <release>
+                                    <github>
+                                        <!-- A local release:perform checkout can have a filesystem origin. -->
+                                        <owner>wildfly</owner>
+                                        <name>wildfly-myfaces-feature-pack</name>
+                                        <tagName>${project.version}</tagName>
+                                        <releaseName>${project.version}</releaseName>
+                                        <overwrite>false</overwrite>
+                                        <!-- Mark non-Final qualifiers (Alpha/Beta/CR/...) as prereleases. -->
+                                        <prerelease>
+                                            <pattern>.*[-.](Alpha|Beta|CR|RC|Milestone|Preview).*</pattern>
+                                        </prerelease>
+                                        <changelog>
+                                            <formatted>ALWAYS</formatted>
+                                            <preset>conventional-commits</preset>
+                                        </changelog>
+                                    </github>
+                                </release>
+                                <files>
+                                    <!-- JReleaser resolves the asset path from the reactor root. -->
+                                    <globs>
+                                        <glob>
+                                            <pattern>myfaces-feature-pack/target/*.zip</pattern>
+                                        </glob>
+                                    </globs>
+                                </files>
+                            </jreleaser>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>jreleaser-full-release</id>
+                                <!-- deploy phase of this module: runs after the feature-pack ZIP is
+                                     built and inside the release:perform checkout. -->
+                                <phase>deploy</phase>
+                                <goals>
+                                    <goal>full-release</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
