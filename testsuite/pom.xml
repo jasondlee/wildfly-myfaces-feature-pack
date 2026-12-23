@@ -49,6 +49,7 @@
 
         <!-- Skip deploying tests -->
         <skipNexusStagingDeployMojo>true</skipNexusStagingDeployMojo>
+        <central.skipPublishing>true</central.skipPublishing>
     </properties>
 
     <modules>
