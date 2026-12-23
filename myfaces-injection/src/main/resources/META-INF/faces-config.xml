@@ -18,4 +18,7 @@
     <application>
         <view-handler>org.jboss.weld.module.jsf.ConversationAwareViewHandler</view-handler>
     </application>
+    <factory>
+        <application-factory>org.wildfly.extras.jsf.myfaces.injection.CdiELApplicationFactory</application-factory>
+    </factory>
 </faces-config>
